@@ -1,8 +1,7 @@
-
 import React, { useEffect, useRef, useState } from 'react';
-import { Button, Card, Spinner, Alert, ListGroup } from 'react-bootstrap';
+import { Button, Card, Spinner, Alert, ListGroup, Form } from 'react-bootstrap';
 import { QRCodeSVG as QRCode } from 'qrcode.react';
-import { usePeer, SharedFile } from '../hooks/usePeer';
+import { usePeer } from '../hooks/usePeer';
 
 interface HostPageProps {
   tableId: string;
@@ -10,7 +9,7 @@ interface HostPageProps {
 }
 
 const HostPage: React.FC<HostPageProps> = ({ tableId, onExit }) => {
-  const { isConnected, hostTable, shareFiles } = usePeer();
+  const { isConnected, hostTable, shareFiles, shareText } = usePeer();
   const [sharedFiles, setSharedFiles] = useState<File[]>([]);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -36,15 +35,13 @@ const HostPage: React.FC<HostPageProps> = ({ tableId, onExit }) => {
     fileInputRef.current?.click();
   };
 
+  const handleTextChange = (event: React.ChangeEvent<HTMLTextAreaElement>) => {
+    shareText(event.target.value);
+  };
+
   return (
     <div>
-      <input
-        type="file"
-        multiple
-        ref={fileInputRef}
-        onChange={handleFileChange}
-        style={{ display: 'none' }}
-      />
+      <input type="file" multiple ref={fileInputRef} onChange={handleFileChange} style={{ display: 'none' }} />
       <Button variant="secondary" onClick={onExit} className="mb-3">End Session</Button>
       <h2>You are hosting table:</h2>
       <p>Other users can join using the code or QR code below.</p>
@@ -62,6 +59,19 @@ const HostPage: React.FC<HostPageProps> = ({ tableId, onExit }) => {
           <span className="ms-2">Waiting for a guest to join...</span>
         </Alert>
       )}
+
+      <Card className="mt-4">
+        <Card.Header>Shared Text</Card.Header>
+        <Card.Body>
+          <Form.Control
+            as="textarea"
+            rows={4}
+            placeholder="Paste text here to share it with the guest."
+            onChange={handleTextChange}
+            disabled={!isConnected}
+          />
+        </Card.Body>
+      </Card>
 
       <Card className="mt-4">
         <Card.Header className="d-flex justify-content-between align-items-center">

@@ -1,3 +1,4 @@
+
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { io, Socket } from 'socket.io-client';
 
@@ -11,14 +12,15 @@ export interface SharedFile {
 }
 
 interface DataMessage {
-  type: 'file-list' | 'file-request' | 'file-chunk' | 'transfer-complete' | 'error';
+  type: 'file-list' | 'file-request' | 'file-chunk' | 'transfer-complete' | 'error' | 'text-update';
   payload: any;
 }
 
 export const usePeer = () => {
   const [isConnected, setIsConnected] = useState(false);
   const [files, setFiles] = useState<SharedFile[]>([]);
-  const filesRef = useRef<SharedFile[]>([]); // Ref to hold the current files list
+  const [sharedText, setSharedText] = useState('');
+  const filesRef = useRef<SharedFile[]>([]);
   const socketRef = useRef<Socket | null>(null);
   const peerRef = useRef<RTCPeerConnection | null>(null);
   const dataChannelRef = useRef<RTCDataChannel | null>(null);
@@ -42,10 +44,13 @@ export const usePeer = () => {
         switch (message.type) {
           case 'file-list':
             setFiles(message.payload);
-            filesRef.current = message.payload; // Keep ref in sync
+            filesRef.current = message.payload;
             break;
           case 'file-request':
             sendFile(message.payload.name);
+            break;
+          case 'text-update':
+            setSharedText(message.payload);
             break;
           default:
             console.log('Unknown message type:', message.type);
@@ -63,7 +68,6 @@ export const usePeer = () => {
 
         if (fileChunk.byteLength < CHUNK_SIZE) {
             const fileChunks = incomingFileChunksRef.current.get(fileName) || [];
-            // Use the ref here to get the most up-to-date file list
             const fileInfo = filesRef.current.find(f => f.name === fileName);
             if(fileInfo) {
                 const fileBlob = new Blob(fileChunks, { type: fileInfo.type });
@@ -76,14 +80,12 @@ export const usePeer = () => {
                 window.URL.revokeObjectURL(url);
                 a.remove();
                 incomingFileChunksRef.current.delete(fileName);
-            } else {
-                console.error(`File info not found for ${fileName} after transfer.`);
             }
         }
       }
     };
     dataChannelRef.current = channel;
-  }, []); // Removed [files] dependency, as we now use a ref
+  }, []);
 
   const createPeerConnection = useCallback(() => {
     const peer = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] });
@@ -117,6 +119,10 @@ export const usePeer = () => {
       return { name: file.name, size: file.size, type: file.type };
     });
     sendMessage({ type: 'file-list', payload: sharedFileInfos });
+  };
+
+  const shareText = (text: string) => {
+    sendMessage({ type: 'text-update', payload: text });
   };
 
   const requestFile = (fileName: string) => {
@@ -183,5 +189,5 @@ export const usePeer = () => {
     };
   }, []);
 
-  return { isConnected, files, hostTable, joinTable, shareFiles, requestFile };
+  return { isConnected, files, sharedText, hostTable, joinTable, shareFiles, shareText, requestFile };
 };

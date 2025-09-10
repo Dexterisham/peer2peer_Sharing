@@ -1,7 +1,6 @@
-
 import React, { useEffect, useState } from 'react';
-import { Button, Card, ListGroup, Spinner, Alert, ProgressBar } from 'react-bootstrap';
-import { usePeer, SharedFile } from '../hooks/usePeer';
+import { Button, Card, ListGroup, Spinner, Alert, Form } from 'react-bootstrap';
+import { usePeer } from '../hooks/usePeer';
 
 interface GuestPageProps {
   tableId: string;
@@ -9,7 +8,7 @@ interface GuestPageProps {
 }
 
 const GuestPage: React.FC<GuestPageProps> = ({ tableId, onExit }) => {
-  const { isConnected, files, joinTable, requestFile } = usePeer();
+  const { isConnected, files, sharedText, joinTable, requestFile } = usePeer();
   const [downloadingFiles, setDownloadingFiles] = useState<Record<string, number>>({});
 
   useEffect(() => {
@@ -20,7 +19,6 @@ const GuestPage: React.FC<GuestPageProps> = ({ tableId, onExit }) => {
 
   const handleDownload = (fileName: string) => {
     requestFile(fileName);
-    // We can add progress tracking here in a future iteration
     setDownloadingFiles(prev => ({ ...prev, [fileName]: 0 })); 
   };
 
@@ -60,6 +58,19 @@ const GuestPage: React.FC<GuestPageProps> = ({ tableId, onExit }) => {
       <Button variant="secondary" onClick={onExit} className="mb-3">Leave Table</Button>
       <h2>You are connected to table: <strong>{tableId}</strong></h2>
       
+      <Card className="mt-4">
+        <Card.Header>Shared Text</Card.Header>
+        <Card.Body>
+          <Form.Control
+            as="textarea"
+            rows={4}
+            value={sharedText}
+            readOnly
+            placeholder="Waiting for host to share text..."
+          />
+        </Card.Body>
+      </Card>
+
       <Card className="mt-4">
         <Card.Header>Files Available for Download</Card.Header>
         <ListGroup variant="flush">
