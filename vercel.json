@@ -1,0 +1,27 @@
+
+{
+  "version": 2,
+  "builds": [
+    {
+      "src": "/signaling-server/index.js",
+      "use": "@vercel/node"
+    },
+    {
+      "src": "/web-client/package.json",
+      "use": "@vercel/static-build",
+      "config": {
+        "distDir": "build"
+      }
+    }
+  ],
+  "routes": [
+    {
+      "src": "/socket.io/.*",
+      "dest": "/signaling-server/index.js"
+    },
+    {
+      "src": "/(.*)",
+      "dest": "/web-client/$1"
+    }
+  ]
+}

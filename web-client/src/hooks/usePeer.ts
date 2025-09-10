@@ -2,7 +2,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { io, Socket } from 'socket.io-client';
 
-const SIGNALING_SERVER_URL = 'http://localhost:3001';
+const SIGNALING_SERVER_URL = process.env.NODE_ENV === 'production' ? '/' : 'http://localhost:3001';
 const CHUNK_SIZE = 64 * 1024; // 64KB
 
 export interface SharedFile {
